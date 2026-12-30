@@ -1,6 +1,11 @@
 # 錶面工坊 Watchface Workshop
 Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github.com/NamamaeMasako/band9-watchface-skill) 使用，不需要 Notify、網路權限或開發者選項。
 
+## 下載 Android 測試版
+[**下載 v0.5.1 Beta APK**](https://github.com/NamamaeMasako/watchface-workshop/releases/download/v0.5.1-beta/WatchfaceWorkshop-v0.5.1.apk) · [版本說明、SHA256](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.1-beta)
+這是預覽版，使用獨立的本機測試簽章；尚未上架應用程式商店。Android 8.0+ 手機可嘗試安裝；只實測 Pixel 10。從 GitHub 下載後由 Android 系統確認安裝。若系統要求允許該來源安裝，請核對下載來源，並由使用者本人決定。不要停用安全保護或強行繞過系統限制。
+首次使用：官方 App 配對並匯出自己這台手環的官方紀錄；在錶面工坊本機選擇 ZIP，匯入 AI 製作的 .face，檢查預覽並確認安裝。傳輸前暫停小米健康的附近裝置連線，安裝後恢復。關閉 App 後可能需重新選擇授權紀錄。請勿將官方紀錄、授權金鑰或私人健康資料交給 AI、GitHub 或其他人。
+
 ## 給使用者的 AI 助手
 先閱讀並依你的 AI 平台安裝／使用 [band9-watchface-skill](https://github.com/NamamaeMasako/band9-watchface-skill)（[SKILL.md](https://github.com/NamamaeMasako/band9-watchface-skill/blob/main/SKILL.md)）。
 1. 先確認使用者的手環品牌、確切型號/代數、韌體及需求；目前僅 Band 9 NFC 2.3.98 已實機驗證。
@@ -25,5 +30,6 @@ Windows PowerShell、JDK 17、Android SDK Platform 34、Build Tools 37.0.0。設
 不要提交 keystore 或密碼；保留相同簽章才能升級同套件。測試版套件名稱 com.watchfacebridge.preview，正式名稱與簽章另行定案。
 
 本 repo 公開測試版原始碼，不含私人角色美術、手環授權紀錄、實際帳號資料或簽章金鑰。fixtures/space-orbit.face 是通用幾何測試素材，不是私人錶面。
+
 
 
