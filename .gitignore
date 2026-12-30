@@ -1,0 +1,13 @@
+build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.dpapi
+*.log
+*.zip
+*.wfh
+*.face
+!fixtures/space-orbit.face
+local.properties
+.env
