@@ -22,3 +22,5 @@ $tests=Get-ChildItem "$PSScriptRoot\tests\*.java"|ForEach-Object FullName
 Push-Location $PSScriptRoot
 try { & $java -cp $dir com.watchfacebridge.preview.MultiModelTest;if($LASTEXITCODE){throw 'MultiModelTest failed'} } finally {Pop-Location}
 Push-Location $PSScriptRoot;try { & $java -cp $dir com.watchfacebridge.preview.Band7ProtocolTest;if($LASTEXITCODE){throw "Band7ProtocolTest failed"} } finally {Pop-Location}
+
+& $java -cp $dir com.watchfacebridge.preview.PairingScopeTest;if($LASTEXITCODE){throw "PairingScopeTest failed"}

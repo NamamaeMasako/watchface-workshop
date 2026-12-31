@@ -1,0 +1,8 @@
+# v0.6.2 Mi Fitness scope test
+
+- Companion app selection is user-declared, not detected from installed apps or evidence of pairing. The selection is scoped to the selected device for this session. It resets when selecting a different device.
+- Initially, and when Zepp Life/Zepp/other is selected, local import, preview and collection remain available; authorization, Bluetooth challenge and install are blocked. Mi Fitness selection alone never authorizes a transfer.
+- Band 9 still requires matching official ZIP, paired model and a validated native face. Band 7 is still experimental, only for Mi Fitness-paired testers already holding a legitimate key; there is no verified Band 7 authorization importer. 8/10/11 cannot transfer.
+- Offline JVM regression: PairingScopeTest covers no device, default, other/unknown app, wrong target, device switch, and Mi Fitness selection. Existing eight test entrypoints passed. Signed APK compiled with the same certificate and no new permissions.
+- Physical Android UI and BLE regression are pending. Do not infer new hardware compatibility from compilation.
+- Phone QA when available: select existing Band 9; at default/Other verify setup and install blocked and import remains available; select Mi Fitness and verify setup becomes active; switch target or reopen to verify selection clears; verify history remains unchanged. Do not write to device without separate approval.
