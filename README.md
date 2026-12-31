@@ -1,8 +1,8 @@
 # 錶面工坊 Watchface Workshop
 Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github.com/NamamaeMasako/band9-watchface-skill) 使用，不需要 Notify、網路權限或開發者選項。
 
-## v0.6.0 Beta 開發版
-7–11 代標準版可進行裝置辨識，匯入對應的 .bin／.face 格式、預覽以及收藏。**實際錶面傳輸仍僅開放已授權的 Band 9**（已有 Band 9 NFC 2.3.98 實機證據）。其他代數只支援本機格式家族驗證，尚未實機驗證，不會開放安裝按鈕。參考 [相容性測試規格](docs/multimodel-v060-test.md)。
+## v0.6.1 Band 7 實驗版
+7–11 代標準版可進行裝置辨識，匯入對應的 .bin／.face 格式、預覽以及收藏。**Band 9 為已實機驗證；Band 7 有實驗性 BLE 傳輸程式（尚未實機驗證）**。Band 7 需使用者自行持有其手環的授權金鑰。8、10、11 仍只支援本機格式，不開放安裝。參考 [Band 7 實驗版驗收說明](docs/band7-experimental-test.md)。參考 [相容性測試規格](docs/multimodel-v060-test.md)。
 
 既往 [v0.5.3 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.3-beta) 是 Band 7 裝置辨識專用測試版；舊版沒有 Band 7 .bin 匯入或傳輸能力。正式測試版請以 Releases 中清楚標示的版本為準。Android 8.0+，不需要 Notify、USB／Wi-Fi 偵錯或額外網路權限。
 
@@ -11,7 +11,7 @@ Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github
 1. 先確認確切品牌、型號、代數、韌體及使用者需求；Skill v0.2 Beta 已有 7–11 代原生產檔路徑。
 2. 使用 Skill 對應各代編譯器；7 為 Zepp OS .bin、8 為靜態 .face、9 為 Lua .face、10/11 為共享寬版 Lua 檔案家族。不可只改副檔名。
 3. 將原生檔交給 App 進行本機匯入、預覽及收藏。10/11 不可僅憑二進位推定確切型號。
-4. 只有 Band 9 可走既有授權與實際傳輸。其餘型號待逐代完成授權、傳輸及實機驗證。
+4. Band 9 維持既有官方 ZIP 授權；Band 7 實驗傳輸需使用者在手機本機輸入自己手環的 32 位十六進位金鑰，先唯讀測試。8、10、11 待逐代完成。
 5. 不擷取或轉傳金鑰、勿刷韌體或解除配對。離線格式通過不等於實機成功。
 
 ## 開發
@@ -23,6 +23,3 @@ Windows PowerShell、JDK 17、Android SDK Platform 34、Build Tools 37.0.0。設
 不要提交 keystore 或密碼；保留相同簽章才能升級同套件。測試版套件名稱 com.watchfacebridge.preview，正式名稱與簽章另行定案。
 
 本 repo 公開測試版原始碼，不含私人角色美術、手環授權紀錄、實際帳號資料或簽章金鑰。fixtures/space-orbit.face 是通用幾何測試素材，不是私人錶面。
-
-
-
