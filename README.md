@@ -2,6 +2,8 @@
 Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github.com/NamamaeMasako/band9-watchface-skill) 使用，不需要 Notify、網路權限或開發者選項。
 
 ## v0.6.1 Band 7 實驗版
+
+**[下載 v0.6.1 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/download/v0.6.1-beta/WatchfaceWorkshop-v0.6.1-band7-beta.apk)**（Band 7 實驗性傳輸，尚未實機驗證；Band 9 使用既有授權流程）。
 7–11 代標準版可進行裝置辨識，匯入對應的 .bin／.face 格式、預覽以及收藏。**Band 9 為已實機驗證；Band 7 有實驗性 BLE 傳輸程式（尚未實機驗證）**。Band 7 需使用者自行持有其手環的授權金鑰。8、10、11 仍只支援本機格式，不開放安裝。參考 [Band 7 實驗版驗收說明](docs/band7-experimental-test.md)。參考 [相容性測試規格](docs/multimodel-v060-test.md)。
 
 既往 [v0.5.3 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.3-beta) 是 Band 7 裝置辨識專用測試版；舊版沒有 Band 7 .bin 匯入或傳輸能力。正式測試版請以 Releases 中清楚標示的版本為準。Android 8.0+，不需要 Notify、USB／Wi-Fi 偵錯或額外網路權限。
