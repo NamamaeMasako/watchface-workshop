@@ -4,12 +4,12 @@ Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github
 ## 相容範圍
 目前錶面安裝的支援與驗收範圍限於已使用官方 **小米運動健康（Mi Fitness）** 配對的裝置；不支援 Zepp Life／Zepp 配對路線，也不要求既有使用者為了測試解除配對或遷移健康資料。僅 Band 9 已有實機傳輸證據；即使同樣使用 Mi Fitness，其他代數仍須分別驗證授權與傳輸。
 
-## v0.6.1 Band 7 實驗版
+## v0.6.2 Mi Fitness 配對限定 Beta
 
-**[下載 v0.6.1 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/download/v0.6.1-beta/WatchfaceWorkshop-v0.6.1-band7-beta.apk)**（Band 7 實驗性傳輸，尚未實機驗證；Band 9 使用既有授權流程）。
+**[下載 v0.6.2 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/download/v0.6.2-beta/WatchfaceWorkshop-v0.6.2-mifitness-beta.apk)**（新增既有配對 App 選擇，僅 Mi Fitness 開放後續授權和安裝；新版手機 UI 尚未實測）。[Release 驗收說明](docs/mifitness-scope-v062-test.md)。
 7–11 代標準版可進行裝置辨識，匯入對應的 .bin／.face 格式、預覽以及收藏。**Band 9 為已實機驗證；Band 7 有實驗性 BLE 傳輸程式（尚未實機驗證）**。Band 7 僅限已由 Mi Fitness 配對、且使用者自行合法持有授權金鑰的實驗驗收；目前尚無已驗證的 Mi Fitness Band 7 授權匯入方式。8、10、11 仍只支援本機格式，不開放安裝。參考 [Band 7 實驗版驗收說明](docs/band7-experimental-test.md)。參考 [相容性測試規格](docs/multimodel-v060-test.md)。
 
-既往 [v0.5.3 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.3-beta) 是 Band 7 裝置辨識專用測試版；舊版沒有 Band 7 .bin 匯入或傳輸能力。正式測試版請以 Releases 中清楚標示的版本為準。Android 8.0+，不需要 Notify、USB／Wi-Fi 偵錯或額外網路權限。
+既往 [v0.6.1 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.6.1-beta) 為 Band 7 實驗傳輸版，保留回退。既往 [v0.5.3 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.3-beta) 是 Band 7 裝置辨識專用測試版；舊版沒有 Band 7 .bin 匯入或傳輸能力。正式測試版請以 Releases 中清楚標示的版本為準。Android 8.0+，不需要 Notify、USB／Wi-Fi 偵錯或額外網路權限。
 
 ## 給使用者的 AI 助手
 先閱讀並依你的 AI 平台安裝／使用 [band9-watchface-skill](https://github.com/NamamaeMasako/band9-watchface-skill)（[SKILL.md](https://github.com/NamamaeMasako/band9-watchface-skill/blob/main/SKILL.md)）。
