@@ -1,7 +1,13 @@
 package com.watchfacebridge.preview;
-import android.graphics.Bitmap;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.view.*;import android.content.res.ColorStateList;import android.Manifest;import android.app.*;import android.bluetooth.*;import android.content.*;import android.content.pm.PackageManager;import android.net.Uri;import android.os.*;import android.widget.*;import java.io.*;import java.util.*;
+import android.graphics.Bitmap;import android.graphics.Typeface;import android.graphics.drawable.GradientDrawable;import android.view.*;import android.content.res.ColorStateList;import android.Manifest;import android.app.*;import android.bluetooth.*;import android.bluetooth.le.*;import android.content.*;import android.content.pm.PackageManager;import android.net.Uri;import android.os.*;import android.widget.*;import java.io.*;import java.util.*;
 public class MainActivity extends Activity {
- static final int ZIP=21, PERMISSION=22, FACE=23;TextView status,faceStatus,deviceStatus,authStatus; ImageView previewImage; LinearLayout setup; Button setupToggle;Button pick,challenge,facePick,install,refresh;Spinner devices;ArrayList<BluetoothDevice> bandList=new ArrayList<>();Uri archive,face;boolean busy=false,archiveVerified=false;String faceId=null;volatile BluetoothSocket socket;
+ static final int ZIP=21, PERMISSION=22, FACE=23, SCAN_PERMISSION=24;TextView status,faceStatus,deviceStatus,authStatus; ImageView previewImage; LinearLayout setup; Button setupToggle;Button pick,challenge,facePick,install,refresh;Spinner devices;ArrayList<BluetoothDevice> bandList=new ArrayList<>();Uri archive,face;boolean busy=false,archiveVerified=false;String faceId=null;volatile BluetoothSocket socket;
+ final BandDevices.Roster roster=new BandDevices.Roster();
+ final Map<String,BluetoothDevice> discovered=new LinkedHashMap<>();
+ final ArrayList<BandDevices.Candidate> candidates=new ArrayList<>();
+ Button scan; String verifiedAddress=null; boolean scanning=false, destroyed=false;
+ BluetoothLeScanner scanner; ScanCallback scanCallback; final Handler scanHandler=new Handler(Looper.getMainLooper());
+ final Runnable scanTimeout=()->stopScan("掃描完成");
  static final UUID SPP=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
 
@@ -24,8 +30,8 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle state){
   super.onCreate(state);history=new FaceHistory(new File(getFilesDir(),"watchface-history"));getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
   ScrollView scr=new ScrollView(this);scr.setFillViewport(true);scr.setBackgroundColor(BG);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(18),dp(16),dp(18),dp(24));scr.addView(l);setContentView(scr);
-  add(l,label("錶面工坊",30,INK,true),0);add(l,label("WATCHFACE WORKSHOP  ·  v0.5.1",11,TEAL,true),4);add(l,label("讓你的手環，換上自己的風格。",15,MUTED,false),6);
-  LinearLayout device=card(l);add(device,label("01  手環連線",18,INK,true),0);deviceStatus=label("尚未辨識手環",14,MUTED,false);add(device,deviceStatus,6);devices=new Spinner(this);devices.setContentDescription("已配對手環");devices.setMinimumHeight(dp(42));add(device,devices,4);refresh=action("尋找已配對手環",false);refresh.setOnClickListener(v->refresh());add(device,refresh,5);
+  add(l,label("錶面工坊",30,INK,true),0);add(l,label("WATCHFACE WORKSHOP  ·  v0.5.2 Beta",11,TEAL,true),4);add(l,label("讓你的手環，換上自己的風格。",15,MUTED,false),6);
+  LinearLayout device=card(l);add(device,label("01  手環連線",18,INK,true),0);deviceStatus=label("尚未辨識手環",14,MUTED,false);add(device,deviceStatus,6);devices=new Spinner(this);devices.setContentDescription("已配對手環");devices.setMinimumHeight(dp(42));add(device,devices,4);refresh=action("尋找已配對手環",false);refresh.setOnClickListener(v->refresh());add(device,refresh,5);scan=action("掃描附近手環（唯讀）",false);scan.setOnClickListener(v->requestScan());add(device,scan,5);devices.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){selectionChanged();}public void onNothingSelected(AdapterView<?> p){selectionChanged();}});
   authStatus=label("尚未匯入本機授權資料",13,MUTED,false);add(device,authStatus,10);setupToggle=action("首次設定與授權",false);add(device,setupToggle,7);setup=new LinearLayout(this);setup.setOrientation(1);add(device,setup,7);
   add(setup,label("保留小米健康配對。匯入官方紀錄 ZIP，驗證本機授權。不會上傳紀錄或金鑰。",13,MUTED,false),0);
   Button guide=action("查看首次設定步驟",false);guide.setOnClickListener(v->help());add(setup,guide,7);pick=action("匯入授權紀錄 ZIP",false);pick.setOnClickListener(v->choose(ZIP));add(setup,pick,7);
@@ -37,22 +43,90 @@ public class MainActivity extends Activity {
   facePick=action("匯入 .face 錶面",false);facePick.setOnClickListener(v->choose(FACE));add(faceCard,facePick,10);myFaces=action("我的錶面",false);myFaces.setOnClickListener(v->showHistory());add(faceCard,myFaces,7);collect=action("收藏目前錶面（不傳輸）",false);collect.setOnClickListener(v->collectFace());add(faceCard,collect,7);
   install=action("安裝錶面",true);install.setEnabled(false);install.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("安裝並套用這款錶面？").setMessage("目標：已配對 Xiaomi Smart Band 9。\n\n請先暫停小米健康附近裝置連線，等候約 15 秒。安裝成功後手環會自動套用新錶面，並記錄到我的錶面。若選取已收藏的舊錶面，且相同編號仍在手環，會嘗試直接套用該編號（不比對手環內部檔案內容）。不主動刪除其他錶面。需要足夠空間。").setNegativeButton("取消",null).setPositiveButton("安裝",(d,w)->run(true,false)).show());add(faceCard,install,10);
   status=label("請先完成手環與本機授權設定。",14,MUTED,false);add(faceCard,status,9);
-  LinearLayout compat=card(l);add(compat,label("支援與相容性",17,INK,true),0);add(compat,label("品牌：Xiaomi 小米\n已實機驗證：Smart Band 9 NFC（韌體 2.3.98）\n匯入格式：Band 9 原生 Lua .face（192 × 490）\n其他代數、一般版其他韌體、Pro／Active：尚未實機驗證，暫不開放安裝。",14,MUTED,false),7);add(compat,label("不需要 Notify、開發者選項或網路權限。小米健康請保留，用於健康資料同步。",13,TEAL,false),9);
+  LinearLayout compat=card(l);add(compat,label("支援與相容性",17,INK,true),0);add(compat,label("品牌：Xiaomi 小米\n已實機驗證：Smart Band 9 NFC（韌體 2.3.98）\n匯入格式：Band 9 原生 Lua .face（192 × 490）\nBand 7 標準版：Beta 裝置辨識（尚不支援認證或錶面傳輸）\n其他代數、Pro／Active：暫不開放安裝。",14,MUTED,false),7);add(compat,label("不需要 Notify、開發者選項或網路權限。小米健康請保留，用於健康資料同步。",13,TEAL,false),9);
   if(Build.VERSION.SDK_INT<31||checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED)refresh();else update();
  }
 
- void choose(int req){if(busy)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,req);}
- void refresh(){if(busy)return;if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},PERMISSION);return;}bandList.clear();archiveVerified=false;ArrayList<String> labels=new ArrayList<>();try{
- BluetoothAdapter a=((BluetoothManager)getSystemService(BLUETOOTH_SERVICE)).getAdapter();if(a==null||!a.isEnabled())throw new IOException();for(BluetoothDevice d:a.getBondedDevices()){String name=d.getName();if(name==null)continue;String low=name.toLowerCase(Locale.ROOT).replace(" ","");if(low.contains("band9")&&!low.contains("band9pro")&&!low.contains("band9active")){bandList.add(d);String mac=d.getAddress();labels.add(name+" ("+mac.substring(mac.length()-5)+")");}}
- devices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));deviceStatus.setText(bandList.isEmpty()?"找不到配對的 Band 9，請保留原有配對。":"已辨識配對手環；傳輸時才會建立連線。");authStatus.setText("尚未匯入本機授權資料");status.setText("請先完成本機授權，再安裝錶面。");}catch(Exception e){deviceStatus.setText("藍牙未開啟或尚未授權。");}update();}
- void update(){boolean ready=!busy&&archive!=null&&archiveVerified&&!bandList.isEmpty();challenge.setEnabled(ready);install.setEnabled(ready&&(face!=null||historyKey!=null)&&faceId!=null);pick.setEnabled(!busy);facePick.setEnabled(!busy);refresh.setEnabled(!busy);devices.setEnabled(!busy);setupToggle.setEnabled(!busy);myFaces.setEnabled(!busy);collect.setEnabled(!busy&&faceId!=null&&(face!=null||historyKey!=null));}
- @Override public void onRequestPermissionsResult(int req,String[] p,int[] grant){super.onRequestPermissionsResult(req,p,grant);if(req==PERMISSION&&grant.length>0&&grant[0]==PackageManager.PERMISSION_GRANTED)refresh();}
+ void choose(int req){if(busy||scanning||(req==ZIP&&!eligibleBand9()))return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,req);}
+ BluetoothAdapter adapter(){BluetoothManager m=(BluetoothManager)getSystemService(BLUETOOTH_SERVICE);return m==null?null:m.getAdapter();}
+ boolean connectAllowed(){return Build.VERSION.SDK_INT<31||checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED;}
+ String selectedAddress(){BluetoothDevice d=selected();try{return d==null?null:d.getAddress();}catch(SecurityException ex){return null;}}
+ BandDevices.Model selectedModel(){int i=devices.getSelectedItemPosition();return i>=0&&i<candidates.size()?candidates.get(i).model:BandDevices.Model.UNKNOWN;}
+ boolean selectedBonded(){try{BluetoothDevice d=selected();return d!=null&&d.getBondState()==BluetoothDevice.BOND_BONDED;}catch(SecurityException ex){return false;}}
+ boolean eligibleBand9(){try{return BandDevices.canUseBand9(selectedModel(),selectedBonded())&&BandDevices.identify(selected().getName())==BandDevices.Model.BAND9;}catch(Exception ex){return false;}}
+ boolean authorizedBand9(){return eligibleBand9()&&archiveVerified&&BandDevices.authorized(selectedModel(),selectedBonded(),selectedAddress(),verifiedAddress);}
+ void selectionChanged(){
+  if(!Objects.equals(selectedAddress(),verifiedAddress)){archiveVerified=false;verifiedAddress=null;}
+  if(selectedModel()==BandDevices.Model.BAND7){authStatus.setText("Band 7：僅辨識，授權及安裝尚未開放");setup.setVisibility(View.GONE);}
+  else if(!eligibleBand9()){authStatus.setText("請先確認 Band 9 已在系統配對");setup.setVisibility(View.GONE);}
+  else authStatus.setText(authorizedBand9()?"授權資料已確認（本機）":"尚未匯入本機授權資料");
+  update();
+ }
+ void observe(BluetoothDevice d,String advertised,int source){
+  if(d==null)return;
+  try{String name=advertised; if(BandDevices.identify(name)==BandDevices.Model.UNKNOWN)name=d.getName();
+   String address=d.getAddress();int flags=source;if(d.getBondState()==BluetoothDevice.BOND_BONDED)flags|=BandDevices.BONDED;
+   if(roster.observe(address,name,flags))discovered.put(address,d);
+  }catch(SecurityException ignored){}
+ }
+ void renderRoster(String note){
+  String previous=selectedAddress();bandList.clear();candidates.clear();ArrayList<String> labels=new ArrayList<>();
+  int preferred=0;
+  for(BandDevices.Candidate c:roster.entries()){
+   BluetoothDevice d=discovered.get(c.address);if(d==null)continue;
+   if(c.address.equals(previous))preferred=labels.size();
+   bandList.add(d);candidates.add(c);
+   String model=c.model==BandDevices.Model.BAND7?"Band 7 測試":"Band 9";
+   String tail=c.address.length()>5?c.address.substring(c.address.length()-5):"";
+   labels.add(c.name+" · "+model+" · "+c.stateLabel()+" ("+tail+")");
+  }
+  devices.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+  if(!labels.isEmpty())devices.setSelection(preferred);
+  deviceStatus.setText(note+"；"+(labels.isEmpty()?"尚未辨識手環，可掃描附近裝置。":"已辨識 "+labels.size()+" 個候選。辨識不等於傳輸連線。"));
+  selectionChanged();
+ }
+ void refresh(){if(busy||scanning)return;if(!connectAllowed()){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},PERMISSION);return;}
+  archiveVerified=false;verifiedAddress=null;roster.clear();discovered.clear();
+  try{BluetoothAdapter a=adapter();if(a==null||!a.isEnabled())throw new IOException();
+   for(BluetoothDevice d:a.getBondedDevices())observe(d,null,BandDevices.BONDED);
+   BluetoothManager m=(BluetoothManager)getSystemService(BLUETOOTH_SERVICE);
+   try{for(BluetoothDevice d:m.getConnectedDevices(BluetoothProfile.GATT))observe(d,null,BandDevices.CONNECTED);}catch(Exception ignored){}
+   renderRoster("系統裝置清單已更新"); status.setText("請先選擇手環；傳輸僅開放已授權的 Band 9。");
+  }catch(Exception e){roster.clear();discovered.clear();renderRoster("藍牙未開啟或尚未授權");}update();
+ }
+ void requestScan(){
+  if(busy||scanning)return;
+  if(Build.VERSION.SDK_INT<31){deviceStatus.setText("Android 11 或更早版本僅提供系統裝置清單，不要求位置權限。");return;}
+  if(!connectAllowed()||checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN},SCAN_PERMISSION);return;}
+  startScan();
+ }
+ void startScan(){
+  if(busy||scanning||destroyed)return;
+  refresh();
+  try{BluetoothAdapter a=adapter();scanner=a==null?null:a.getBluetoothLeScanner();if(scanner==null)throw new IOException();
+   scanning=true;deviceStatus.setText("掃描附近手環（8 秒，不建立連線）…");update();
+   scanCallback=new ScanCallback(){
+    @Override public void onScanResult(int type,ScanResult result){if(!scanning||destroyed)return;String name=result.getScanRecord()==null?null:result.getScanRecord().getDeviceName();observe(result.getDevice(),name,BandDevices.NEARBY);}
+    @Override public void onScanFailed(int code){if(scanning&&!destroyed)stopScan("掃描未完成（"+code+"）");}
+   };
+   scanner.startScan(Collections.emptyList(),new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),scanCallback);
+   scanHandler.postDelayed(scanTimeout,8000);
+  }catch(Exception e){stopScan("掃描無法開始");}
+ }
+ void stopScan(String note){
+  scanHandler.removeCallbacks(scanTimeout);
+  try{if(scanner!=null&&scanCallback!=null)scanner.stopScan(scanCallback);}catch(Exception ignored){}
+  scanner=null;scanCallback=null;scanning=false;
+  if(!destroyed){renderRoster(note);update();}
+ }
+ void update(){boolean idle=!busy&&!scanning;boolean ready=idle&&archive!=null&&authorizedBand9();challenge.setEnabled(ready);install.setEnabled(ready&&(face!=null||historyKey!=null)&&faceId!=null);pick.setEnabled(idle&&eligibleBand9());facePick.setEnabled(idle);refresh.setEnabled(idle);scan.setEnabled(idle);devices.setEnabled(idle);setupToggle.setEnabled(idle&&eligibleBand9());myFaces.setEnabled(idle);collect.setEnabled(idle&&faceId!=null&&(face!=null||historyKey!=null));}
+ @Override public void onRequestPermissionsResult(int req,String[] p,int[] grant){super.onRequestPermissionsResult(req,p,grant);if(req==PERMISSION&&grant.length>0&&grant[0]==PackageManager.PERMISSION_GRANTED)refresh();if(req==SCAN_PERMISSION){if(connectAllowed()&&Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)==PackageManager.PERMISSION_GRANTED)startScan();else deviceStatus.setText("未允許附近裝置掃描；可使用系統已配對清單。");}}
  @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null)return;if(req==ZIP){archive=data.getData();archiveVerified=false;checkArchive();}else if(req==FACE){face=data.getData();historyKey=null;faceName=displayName(face);faceId=null;checkFace();}}
  BluetoothDevice selected(){int i=devices.getSelectedItemPosition();return i>=0&&i<bandList.size()?bandList.get(i):null;}
- void checkArchive(){BluetoothDevice d=selected();if(d==null||archive==null){msg("Select a paired Band 9 first.");update();return;}Uri uri=archive;busy=true;update();msg("Checking ZIP locally...");new Thread(()->{byte[] key=null;boolean good=false;try(InputStream in=getContentResolver().openInputStream(uri)){key=LogKey.find(in,d.getAddress());good=key!=null;}catch(Exception ignored){}finally{if(key!=null)Arrays.fill(key,(byte)0);}final boolean result=good;runOnUiThread(()->{busy=false;archiveVerified=result;authStatus.setText(result?"授權資料已確認（本機）":"找不到相符的授權資料");status.setText(result?"可以匯入錶面並安裝。":"請重新匯入正確的官方紀錄。");if(result)setup.setVisibility(View.GONE);update();});}).start();}
+ void checkArchive(){BluetoothDevice d=selected();if(d==null||archive==null||!eligibleBand9()){msg("Select a paired Band 9 first.");update();return;}Uri uri=archive;busy=true;update();msg("Checking ZIP locally...");new Thread(()->{byte[] key=null;boolean good=false;try(InputStream in=getContentResolver().openInputStream(uri)){key=LogKey.find(in,d.getAddress());good=key!=null;}catch(Exception ignored){}finally{if(key!=null)Arrays.fill(key,(byte)0);}final boolean result=good;runOnUiThread(()->{busy=false;verifiedAddress=result?d.getAddress():null;archiveVerified=result&&Objects.equals(selectedAddress(),verifiedAddress);authStatus.setText(result?"授權資料已確認（本機）":"找不到相符的授權資料");status.setText(result?"可以匯入錶面並安裝。":"請重新匯入正確的官方紀錄。");if(result)setup.setVisibility(View.GONE);update();});}).start();}
  void checkFace(){Uri uri=face;String key=historyKey;busy=true;update();new Thread(()->{String id=null;int size=0;int[] image=null;try(InputStream in=openFace(uri,key)){byte[] bytes=FaceFile.read(in);image=FacePreview.decode(bytes);id=FaceFile.validate(bytes);size=bytes.length;}catch(Exception ignored){}final String i=id;final int n=size;final int[] pix=image;runOnUiThread(()->{busy=false;faceId=i;previewImage.setVisibility(i!=null&&pix!=null?View.VISIBLE:View.GONE);previewImage.setImageBitmap(i!=null&&pix!=null?Bitmap.createBitmap(pix,122,310,Bitmap.Config.ARGB_8888):null);faceStatus.setText(i==null?"不支援的檔案或格式錯誤":"Band 9 相容錶面  ·  "+String.format(Locale.TAIWAN,"%.1f KB",n/1024.0));update();});}).start();}
  void msg(String s){runOnUiThread(()->status.setText(UiCopy.status(s)));}
- void run(boolean write,boolean switchOn){if(busy||archive==null||!archiveVerified)return;BluetoothDevice d=selected();if(d==null)return;Uri au=archive,fu=face;String expected=faceId,hkey=historyKey,name=faceName;busy=true;update();new Thread(()->{byte[] key=null;Timer timer=new Timer(true);String stage="ZIP";try{
+ void run(boolean write,boolean switchOn){if(busy||scanning||archive==null||!authorizedBand9())return;BluetoothDevice d=selected();if(d==null)return;Uri au=archive,fu=face;String expected=faceId,hkey=historyKey,name=faceName;busy=true;update();new Thread(()->{byte[] key=null;Timer timer=new Timer(true);String stage="ZIP";try{
   try(InputStream in=getContentResolver().openInputStream(au)){key=LogKey.find(in,d.getAddress());}
   if(key==null){msg("No unique matching key. No connection attempted.");return;}
   byte[] bytes=null;if(write){stage="FACE";try(InputStream in=openFace(fu,hkey)){bytes=FaceFile.read(in);}FacePreview.decode(bytes);if(!FaceFile.validate(bytes).equals(expected))throw new IOException("Selected file changed");}
@@ -61,7 +135,7 @@ public class MainActivity extends Activity {
   if(!write){stage="LIST";int count=session.list().size();msg("PASS: authenticated encrypted session and watchface list ("+count+" entries). No watchface changed.");}
   else {stage="INSTALL";if(hkey!=null&&session.list().contains(expected)){stage="ACTIVATE";boolean a=session.activate(expected);msg(a?"HISTORY APPLIED":"HISTORY APPLY UNCONFIRMED");return;}boolean success=session.install(bytes,this::msg);if(!success){msg("Transfer acknowledged but new ID not yet in watchface list. Not confirmed.");return;}try{history.saveVerified(bytes,name,System.currentTimeMillis());msg("HISTORY SAVED");}catch(IOException e){msg("HISTORY SAVE FAILED");}}}
  }catch(Exception e){String detail=e.getMessage();if(detail!=null&&detail.matches("[ A-Za-z0-9:;_-]{1,95}"))msg("Stopped at "+stage+": "+detail);else msg("Stopped at "+stage+": "+e.getClass().getSimpleName());}finally{timer.cancel();try{if(socket!=null)socket.close();}catch(Exception ignored){}socket=null;if(key!=null)Arrays.fill(key,(byte)0);runOnUiThread(()->{busy=false;update();});}}).start();}
- @Override protected void onDestroy(){try{if(socket!=null)socket.close();}catch(Exception ignored){}super.onDestroy();}
+ @Override protected void onDestroy(){destroyed=true;stopScan("結束");try{if(socket!=null)socket.close();}catch(Exception ignored){}super.onDestroy();}
 }
 
 

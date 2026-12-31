@@ -16,3 +16,5 @@ $tests=Get-ChildItem "$PSScriptRoot\tests\*.java"|ForEach-Object FullName
 & $java -cp $dir com.watchfacebridge.preview.PreviewTest $fixture $file2;if($LASTEXITCODE){throw 'PreviewTest failed'}
 & $java -cp $dir com.watchfacebridge.preview.HistoryTest $fixture $file2;if($LASTEXITCODE){throw 'HistoryTest failed'}
 & $java -cp $dir com.watchfacebridge.preview.ImportTest $fixture;if($LASTEXITCODE){throw 'ImportTest failed'}
+
+& $java -cp $dir com.watchfacebridge.preview.BandDevicesTest;if($LASTEXITCODE){throw 'BandDevicesTest failed'}
