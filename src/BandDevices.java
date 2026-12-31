@@ -5,7 +5,7 @@ final class BandDevices {
  static final int BONDED=1, CONNECTED=2, NEARBY=4;
  static Model identify(String name) {
   if(name==null)return Model.UNKNOWN;
-  String low=name.toLowerCase(Locale.ROOT).replaceAll("[\\s_-]+","");
+  String low=name.toLowerCase(Locale.ROOT).replaceFirst("\\s+[0-9a-f]{4}$","").replaceAll("[\\s_-]+","");
   if(low.matches("(xiaomi|mi)?(smart)?band7"))return Model.BAND7;
   if(low.matches("(xiaomi|mi)?(smart)?band9(nfc)?"))return Model.BAND9;
   return Model.UNKNOWN;

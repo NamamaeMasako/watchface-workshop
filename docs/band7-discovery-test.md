@@ -1,9 +1,9 @@
-# Band 7 detection test v0.5.2 (not yet transfer-compatible)
-APK SHA256: 88C6DC449CDC900653F1B037EE719B0661AFFAB26772AFCFE4702DAB49AA568C
+# Band 7 detection test v0.5.3 (not yet transfer-compatible)
+APK SHA256: 149BAD91BF1117FE9D51F2E0B4B4EC147A16F86ED05CC1CCA21A3661BE92B11E
 Test target: Xiaomi Smart Band 7 standard, firmware 2.2.1.1, Zepp Life 6.17.1.
-1. Keep Zepp Life installed and paired. Install the signed v0.5.2 test APK over v0.5.1 if already installed. No developer settings required.
+1. Keep Zepp Life installed and paired. Install the signed v0.5.3 test APK over v0.5.1 if already installed. No developer settings required.
 2. Open Watchface Workshop. Grant Nearby Devices permission when prompted. Tap Find paired device; look for Band 7 in the device selector. If absent, tap Scan nearby bands (read-only) and wait 8 seconds.
 3. Report the exact displayed device name, the status label (bonded / system BLE connected / nearby / absent), and Android major version. Mask the address tail in any screenshot if wanted; never send account info, health data, full Bluetooth address or logs/keys.
 4. Band 7 must show detection-only. Auth ZIP, connection test and install remain disabled. Do not unpair, change firmware, stop Zepp Life, or upload a Band 9 .face.
 5. Band 9 regression: confirm existing paired Band 9 appears, existing collection still present, no watchface transferred; installation remains gated by authorized local ZIP.
-Offline suite: six successful test entry points; APK built and v2/v3 verified, same signing certificate as v0.5.1. Actual Band 7 display and Pixel 10 runtime still require hardware tests. Android <12 uses system device list only.
+Offline suite: six successful test entry points; APK built and v2/v3 verified, same signing certificate as v0.5.1. Pixel 10 with paired Band 9: app upgrade, bonded list, read-only scan (one candidate, no duplicate), and both existing collection entries verified on hardware. Fixed the Bluetooth-name suffix regression by accepting a separated four-character hexadecimal suffix, preserving unsupported-model rejection. Band 7 detection still requires hardware testing. No transfer was attempted. Android <12 uses system device list only.
