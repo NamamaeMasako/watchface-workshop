@@ -18,3 +18,6 @@ $tests=Get-ChildItem "$PSScriptRoot\tests\*.java"|ForEach-Object FullName
 & $java -cp $dir com.watchfacebridge.preview.ImportTest $fixture;if($LASTEXITCODE){throw 'ImportTest failed'}
 
 & $java -cp $dir com.watchfacebridge.preview.BandDevicesTest;if($LASTEXITCODE){throw 'BandDevicesTest failed'}
+
+Push-Location $PSScriptRoot
+try { & $java -cp $dir com.watchfacebridge.preview.MultiModelTest;if($LASTEXITCODE){throw 'MultiModelTest failed'} } finally {Pop-Location}

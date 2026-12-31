@@ -4,7 +4,7 @@ final class FaceHistory{
  final File dir; static final int MAGIC=0x57464831;
  static final class Entry{
   final String key,id,name,model;final long time;final int size;final boolean verified;
-  Entry(String key,String id,String name,long time,int size){this.key=key;this.id=id;this.name=name;this.verified=time>=0;this.time=Math.abs(time);this.size=size;this.model="Xiaomi Smart Band 9";}
+  Entry(String key,String id,String name,long time,int size,String model){this.key=key;this.id=id;this.name=name;this.verified=time>=0;this.time=Math.abs(time);this.size=size;this.model=model;}
  }
  static final class Record{final Entry entry;final byte[] bytes;Record(Entry e,byte[] b){entry=e;bytes=b;}}
  FaceHistory(File dir){this.dir=dir;}
@@ -13,7 +13,7 @@ final class FaceHistory{
  synchronized String saveVerified(byte[] bytes,String name,long time)throws IOException{return save(bytes,name,Math.max(1,time));}
  synchronized String saveImported(byte[] bytes,String name,long time)throws IOException{return save(bytes,name,-Math.max(1,time));}
  private String save(byte[] bytes,String name,long time)throws IOException{
-  String id=FaceFile.validate(bytes);FacePreview.decode(bytes);String k=hash(bytes);File dest=path(k);
+  MultiFace.Info info=MultiFace.inspect(bytes);if(time>0&&!info.writable(BandDevices.Model.BAND9))throw new IOException("Only Band 9 verified upload");String id=info.id;String k=hash(bytes);File dest=path(k);
   if(dest.exists()){Record old=open(k);if(old.entry.verified||time<0)return k;}
   if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("History storage unavailable");
   if(name==null)name="Watchface "+id;name=name.replaceAll("[\\p{Cntrl}]"," ").trim();if(name.isEmpty())name="Watchface "+id;if(name.length()>120)name=name.substring(0,120);
@@ -24,7 +24,7 @@ final class FaceHistory{
  }
  Record open(String k)throws IOException{
   File f=path(k);if(!f.isFile()||f.length()>FaceFile.MAX+1024)throw new IOException("Invalid history file");
-  try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(f)))){if(in.readInt()!=MAGIC)throw new IOException("History header");String id=in.readUTF(),name=in.readUTF();long t=in.readLong();int n=in.readInt();if(n<300||n>FaceFile.MAX||!id.matches("[0-9]{12}")||name.length()>120)throw new IOException("History metadata");byte[] b=new byte[n];in.readFully(b);if(in.read()!=-1||!hash(b).equals(k)||!FaceFile.validate(b).equals(id))throw new IOException("History integrity");return new Record(new Entry(k,id,name,t,n),b);}
+  try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(f)))){if(in.readInt()!=MAGIC)throw new IOException("History header");String id=in.readUTF(),name=in.readUTF();long t=in.readLong();int n=in.readInt();if(n<300||n>FaceFile.MAX||!id.matches("[0-9]{1,12}")||name.length()>120)throw new IOException("History metadata");byte[] b=new byte[n];in.readFully(b);MultiFace.Info info=MultiFace.inspect(b);if(in.read()!=-1||!hash(b).equals(k)||!info.id.equals(id)||(t>0&&!info.writable(BandDevices.Model.BAND9)))throw new IOException("History integrity");return new Record(new Entry(k,id,name,t,n,info.label()),b);}
  }
  synchronized byte[] read(String key)throws IOException{return open(key).bytes;}
  synchronized List<Entry> list(){List<Entry> result=new ArrayList<>();File[] files=dir.listFiles((d,n)->n.matches("[0-9a-f]{64}\\.wfh"));if(files==null)return result;for(File f:files){try{result.add(open(f.getName().substring(0,64)).entry);}catch(IOException ignored){}}result.sort((a,b)->Long.compare(b.time,a.time));return result;}

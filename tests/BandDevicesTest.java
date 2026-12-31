@@ -13,7 +13,7 @@ public final class BandDevicesTest {
   eq(BandDevices.Model.UNKNOWN,BandDevices.identify("Xiaomi Smart Band 7 Pro A1B2"),"unsupported Pro suffix");
   eq(BandDevices.Model.UNKNOWN,BandDevices.identify("Xiaomi Smart Band 9 Active A1B2"),"unsupported Active suffix");
   eq(BandDevices.Model.UNKNOWN,BandDevices.identify("Band 90 A1B2"),"unsupported family suffix");
-  for(String name:new String[]{null,"Band 7 Pro","Xiaomi Smart Band 7 NFC","Xiaomi Smart Band 9 Pro","Xiaomi Smart Band 9 Active","Miband 90","Xiaomi Smart Band 8","Mi Band 70","Headphones Band9"})eq(BandDevices.Model.UNKNOWN,BandDevices.identify(name),"unsupported "+name);
+  for(String name:new String[]{null,"Band 7 Pro","Xiaomi Smart Band 7 NFC","Xiaomi Smart Band 9 Pro","Xiaomi Smart Band 9 Active","Miband 90","Mi Band 70","Headphones Band9"})eq(BandDevices.Model.UNKNOWN,BandDevices.identify(name),"unsupported "+name);
   eq(false,BandDevices.canUseBand9(BandDevices.Model.BAND7,true),"no Band9 transfer to Band7");
   eq(false,BandDevices.canUseBand9(BandDevices.Model.BAND9,false),"no scan-only Band9 transfer");
   eq(false,BandDevices.authorized(BandDevices.Model.BAND9,true,"AA","BB"),"no stale auth");

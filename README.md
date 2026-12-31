@@ -1,25 +1,18 @@
 # 錶面工坊 Watchface Workshop
 Android 本機錶面安裝工具，搭配 [AI 錶面製作 Skill](https://github.com/NamamaeMasako/band9-watchface-skill) 使用，不需要 Notify、網路權限或開發者選項。
 
-## 下載 Android 測試版
-[**下載 v0.5.1 Beta APK**](https://github.com/NamamaeMasako/watchface-workshop/releases/download/v0.5.1-beta/WatchfaceWorkshop-v0.5.1.apk) · [版本說明、SHA256](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.1-beta)
-這是預覽版，使用獨立的本機測試簽章；尚未上架應用程式商店。Android 8.0+ 手機可嘗試安裝；只實測 Pixel 10。從 GitHub 下載後由 Android 系統確認安裝。若系統要求允許該來源安裝，請核對下載來源，並由使用者本人決定。不要停用安全保護或強行繞過系統限制。
-首次使用：官方 App 配對並匯出自己這台手環的官方紀錄；在錶面工坊本機選擇 ZIP，匯入 AI 製作的 .face，檢查預覽並確認安裝。傳輸前暫停小米健康的附近裝置連線，安裝後恢復。關閉 App 後可能需重新選擇授權紀錄。請勿將官方紀錄、授權金鑰或私人健康資料交給 AI、GitHub 或其他人。
+## v0.6.0 Beta 開發版
+7–11 代標準版可進行裝置辨識，匯入對應的 .bin／.face 格式、預覽以及收藏。**實際錶面傳輸仍僅開放已授權的 Band 9**（已有 Band 9 NFC 2.3.98 實機證據）。其他代數只支援本機格式家族驗證，尚未實機驗證，不會開放安裝按鈕。參考 [相容性測試規格](docs/multimodel-v060-test.md)。
+
+既往 [v0.5.3 Beta APK](https://github.com/NamamaeMasako/watchface-workshop/releases/tag/v0.5.3-beta) 是 Band 7 裝置辨識專用測試版；舊版沒有 Band 7 .bin 匯入或傳輸能力。正式測試版請以 Releases 中清楚標示的版本為準。Android 8.0+，不需要 Notify、USB／Wi-Fi 偵錯或額外網路權限。
 
 ## 給使用者的 AI 助手
 先閱讀並依你的 AI 平台安裝／使用 [band9-watchface-skill](https://github.com/NamamaeMasako/band9-watchface-skill)（[SKILL.md](https://github.com/NamamaeMasako/band9-watchface-skill/blob/main/SKILL.md)）。
-1. 先確認使用者的手環品牌、確切型號/代數、韌體及需求；目前僅 Band 9 NFC 2.3.98 已實機驗證。
-2. 使用 Skill 的編譯器產生原生 .face、預覽與格式驗證；不要把 Band 9 格式套用到 Band 7 或其他尚未支援的手環。
-3. 將 .face 交給錶面工坊 Android App。本 repo 安裝流程取代舊版 Skill 參考的 Notify 路徑，不需要 Notify 或 Android 偵錯。
-4. 使用者自行完成官方配對、本機授權檔選擇及安裝確認。不要取得或轉傳私人授權金鑰、勿刷韌體或解除配對。
-5. 請以真實手環顯示結果驗收，不能把離線編譯稱作實機成功。
-## 目前版本 0.5.1 (測試版)
-- 實機驗證：Xiaomi Smart Band 9 NFC，韌體 2.3.98；原生 Lua .face，192×490。
-- Band 7 為下一優先研究對象（Zepp OS .bin），尚未支援。其他代數、Pro/Active 和韌體未驗證，請勿安裝。
-- v0.3 的獨立藍牙認證、清單與 40 KB 錶面傳輸已在實體 Band 9 驗證，裝置自動套用。
-- v0.4 繁中介面及原生縮圖，v0.5/0.5.1 本機錶面庫與收藏已驗證，成功傳輸後自動記錄尚待實機回歸。
-- 不主動刪除、不刷韌體、不解除配對。請保留原廠健康 App；有連線衝突時於 Android 設定暫停其附近裝置連線、等候後安裝，再恢復原權限。
-- 只在手機本機讀取使用者選定官方紀錄；不記錄、上傳或保存金鑰。收藏只在 App 私有資料目錄。
+1. 先確認確切品牌、型號、代數、韌體及使用者需求；Skill v0.2 Beta 已有 7–11 代原生產檔路徑。
+2. 使用 Skill 對應各代編譯器；7 為 Zepp OS .bin、8 為靜態 .face、9 為 Lua .face、10/11 為共享寬版 Lua 檔案家族。不可只改副檔名。
+3. 將原生檔交給 App 進行本機匯入、預覽及收藏。10/11 不可僅憑二進位推定確切型號。
+4. 只有 Band 9 可走既有授權與實際傳輸。其餘型號待逐代完成授權、傳輸及實機驗證。
+5. 不擷取或轉傳金鑰、勿刷韌體或解除配對。離線格式通過不等於實機成功。
 
 ## 開發
 Windows PowerShell、JDK 17、Android SDK Platform 34、Build Tools 37.0.0。設定 JAVA_HOME 和 ANDROID_HOME（或 ANDROID_SDK_ROOT），然後：
